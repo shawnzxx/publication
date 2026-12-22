@@ -4,6 +4,24 @@
   },
   "interactions": [
     {
+      "description": "a request to check unknown user 999's permission",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "user 999 does not exist"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/users/999/permissions"
+      },
+      "response": {
+        "status": 404
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
       "description": "a request to check user 123's permission",
       "pending": false,
       "providerStates": [
@@ -19,6 +37,48 @@
         "body": {
           "content": {
             "can_create": true
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.can_create": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a request to check user 456's permission",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "user 456 exists and has no creation permission"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/users/456/permissions"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "can_create": false
           },
           "contentType": "application/json",
           "encoded": false

@@ -5,7 +5,34 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 )
+
+// users maps a user ID to its "can create link" permission; unknown users get a 404.
+// The Pact provider verification mutates it through provider state handlers.
+var (
+	usersMu sync.RWMutex
+	users   = map[string]bool{"user-with-permission": true}
+)
+
+func lookupUser(id string) (canCreate, exists bool) {
+	usersMu.RLock()
+	defer usersMu.RUnlock()
+	canCreate, exists = users[id]
+	return canCreate, exists
+}
+
+func setUser(id string, canCreate bool) {
+	usersMu.Lock()
+	defer usersMu.Unlock()
+	users[id] = canCreate
+}
+
+func deleteUser(id string) {
+	usersMu.Lock()
+	defer usersMu.Unlock()
+	delete(users, id)
+}
 
 func main() {
 	http.HandleFunc("/users/", permissionsHandler)
@@ -23,9 +50,10 @@ func permissionsHandler(w http.ResponseWriter, r *http.Request) {
 
 	// 这是一个非常简单的 dummy 逻辑
 	// 在 E2E 测试中，我们只需要它能为特定的测试用户返回正确的结果
-	canCreate := false
-	if userID == "user-with-permission" {
-		canCreate = true
+	canCreate, exists := lookupUser(userID)
+	if !exists {
+		http.NotFound(w, r)
+		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
