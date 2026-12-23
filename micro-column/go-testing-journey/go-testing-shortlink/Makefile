@@ -19,13 +19,6 @@ test-all:
 	@echo "Running all tests..."
 	@go test -v -tags="unit,integration" ./...
 
-
-.PHONY: test-e2e
-test-e2e:
-	@echo "Running end-to-end tests..."
-	@echo "This may take a while as it builds and starts multiple Docker containers..."
-	@cd test/e2e && go test -v -count=1 -tags=e2e .
-
 # Directory containing libpact_ffi, required by pact-go for contract tests.
 # Install it once without sudo: mkdir -p ~/.pact/lib && pact-go install -d ~/.pact/lib
 # Override if needed: make test-contract PACT_LIB_DIR=/usr/local/lib
@@ -41,7 +34,6 @@ PACT_ENV = PACT_DO_NOT_TRACK=true PACT_LOG_LEVEL=$(PACT_LOG_LEVEL) CGO_LDFLAGS="
 # Run consumer contract tests (Pact) and regenerate the pact file.
 # The pacts directory is cleaned first because pact-go merges into an existing file,
 # so interactions that were renamed or removed would otherwise stay in the contract.
-# CGO_LDFLAGS lets the linker find libpact_ffi at build time; libpact_ffi.dylib has an absolute install name, so no rpath is needed.
 test-contract:
 	@echo "Running contract tests..."
 	@rm -rf pkg/client/pacts
@@ -52,3 +44,10 @@ test-contract:
 test-provider:
 	@echo "Running provider verification..."
 	@cd test/e2e/user-service && $(PACT_ENV) go test -v -count=1 .
+
+## e2e test main entry point, will start container for e2e tests
+.PHONY: test-e2e
+test-e2e:
+	@echo "Running end-to-end tests..."
+	@echo "This may take a while as it builds and starts multiple Docker containers..."
+	@cd test/e2e && go test -v -count=1 -tags=e2e .
